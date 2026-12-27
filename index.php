@@ -186,21 +186,29 @@
             const originalUrl = urlInput.value;
 
             try {
-                const response = await fetch('api/shorten.php', {
+                const response = await fetch('/api/url-shortener', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
+                        'Accept': 'application/json',
                     },
-                    body: JSON.stringify({ originalUrl }),
+                    body: JSON.stringify({ original_url: originalUrl }),
                 });
 
                 const data = await response.json();
 
                 if (!response.ok) {
-                    throw new Error(data.error || 'Failed to shorten URL');
+                    throw new Error(data.message || data.error || 'Failed to shorten URL');
                 }
 
-                shortUrlInput.value = data.shortUrl;
+                // Build the short URL from response
+                // The API returns the short_code, we construct the full URL
+                const protocol = window.location.protocol;
+                const host = window.location.host;
+                const shortCode = data.short_code || data.shortCode;
+                const shortUrl = data.short_url || `${protocol}//${host}/${shortCode}`;
+
+                shortUrlInput.value = shortUrl;
                 resultArea.classList.remove('hidden');
             } catch (err) {
                 errorMsg.textContent = err.message || 'Something went wrong. Please try again.';
